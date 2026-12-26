@@ -37,3 +37,16 @@ export const updateProfileSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>["body"];
 export type LoginInput = z.infer<typeof loginSchema>["body"];
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>["body"];
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().min(1, "Token is required").max(200),
+    password: registerSchema.shape.body.shape.password,
+  }),
+});

@@ -22,6 +22,9 @@ model User {
   lastLoginAt  DateTime?
   // Bumped on logout; tokens carrying an older number are rejected.
   tokenVersion Int       @default(0)
+  // Pending password reset. Only the hash of the emailed token is stored.
+  resetTokenHash      String?   @unique
+  resetTokenExpiresAt DateTime?
 
   @@map("users")
 }

@@ -24,6 +24,9 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1h",
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   cookieSameSite,
+  // e.g. smtp://user:pass@smtp.example.com:587
+  smtpUrl: process.env.SMTP_URL,
+  mailFrom: process.env.MAIL_FROM ?? "AuthFlow <no-reply@authflow.local>",
   // Secure cookies are only sent over HTTPS. Browsers require it for "none".
   cookieSecure:
     cookieSameSite === "none" ||

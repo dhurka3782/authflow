@@ -4,23 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        // A single restrained accent, used sparingly. Everything else is
-        // neutral slate so the accent actually stands out.
+        // Matches the Flutter app's seed colour, #4A00E0 (brand-600).
         brand: {
-          50: "#eef4ff",
-          100: "#dbe6fe",
-          200: "#bed0fd",
-          300: "#93b1fb",
-          400: "#6188f7",
-          500: "#3b63ef",
-          600: "#2947e0",
-          700: "#2237c2",
-          800: "#22319d",
-          900: "#212e7c",
+          50: "#f3eeff",
+          100: "#e7ddff",
+          200: "#d0bcff",
+          300: "#b190fb",
+          400: "#8b58f2",
+          500: "#5f1ae6",
+          600: "#4a00e0",
+          700: "#3c00b8",
+          800: "#2f0090",
+          900: "#22006a",
         },
       },
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["Roboto", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       borderRadius: {
         xl2: "16px",

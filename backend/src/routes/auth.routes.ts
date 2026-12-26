@@ -1,9 +1,9 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { registerHandler, loginHandler, meHandler, logoutHandler } from "../controllers/auth.controller";
+import { registerHandler, loginHandler, meHandler, logoutHandler, forgotPasswordHandler, resetPasswordHandler } from "../controllers/auth.controller";
 import { validate } from "../middleware/validate.middleware";
 import { requireAuth } from "../middleware/auth.middleware";
-import { registerSchema, loginSchema } from "../schemas/auth.schema";
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "../schemas/auth.schema";
 
 const router = Router();
 
@@ -29,6 +29,16 @@ const registerLimiter = rateLimit({
 
 router.post("/register", registerLimiter, validate(registerSchema), registerHandler);
 router.post("/login", loginLimiter, validate(loginSchema), loginHandler);
+const resetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many password reset attempts. Try again in an hour." },
+});
+
+router.post("/forgot-password", resetLimiter, validate(forgotPasswordSchema), forgotPasswordHandler);
+router.post("/reset-password", resetLimiter, validate(resetPasswordSchema), resetPasswordHandler);
 router.get("/me", requireAuth, meHandler);
 router.post("/logout", requireAuth, logoutHandler);
 

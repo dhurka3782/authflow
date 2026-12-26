@@ -8,11 +8,10 @@ frontend, backend, and database — nothing more.
 ## Features
 
 **Public**
-- Landing page
-- Register
-- Login
+- One animated card for sign in and sign up (a web port of a Flutter login screen)
 
 **Authenticated**
+- Forgot password: one-time email link, valid 30 minutes
 - Dashboard (account status, role, last login)
 - Profile (view + update name, view email, member since)
 - Logout
@@ -68,9 +67,9 @@ authflow/
 │   └── tests/            # Vitest + Supertest
 ├── frontend/
 │   └── src/
-│       ├── components/   # Navbar, ProtectedRoute, Spinner, FormError
+│       ├── components/   # Navbar, ProtectedRoute, auth field and dialogs
 │       ├── layouts/      # MainLayout
-│       ├── pages/        # Landing, Login, Register, Dashboard, Profile
+│       ├── pages/        # Auth (sign in / sign up), Dashboard, Profile
 │       ├── context/      # AuthContext
 │       ├── hooks/        # useAuth
 │       ├── services/     # axios instance (api.ts)
@@ -148,6 +147,8 @@ This creates the `users` table from `prisma/schema.prisma`.
 |---|---|---|---|
 | POST | `/api/auth/register` | No | Create an account, sets the session cookie |
 | POST | `/api/auth/login` | No | Log in, sets the session cookie |
+| POST | `/api/auth/forgot-password` | No | Email a reset link (same reply for any email) |
+| POST | `/api/auth/reset-password` | No | Set a new password with `{ token, password }` |
 | GET | `/api/auth/me` | Yes | Return the current authenticated user |
 | POST | `/api/auth/logout` | Yes | Revoke all of the user's tokens |
 | GET | `/api/profile` | Yes | Get the current user's profile |
@@ -206,6 +207,7 @@ migration already shipped in `backend/prisma/migrations/`.
 
 Once it's up:
 - Frontend: http://localhost:5173
+- Password reset emails (local inbox): http://localhost:8025
 - Backend health check: http://localhost:4000/health
 - Postgres: exposed on `127.0.0.1:5432` only (user/db: `authflow`, password from `.env`) if
   you want to inspect it with a GUI tool like TablePlus or pgAdmin
@@ -248,5 +250,5 @@ tell a failed login *which* field was wrong.
 ## Future improvements
 
 - Add refresh tokens instead of a single short-lived access token
-- Add email verification and password reset flows
+- Add email verification
 - Move the login rate limit to a shared store if running more than one API instance

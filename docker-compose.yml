@@ -22,6 +22,14 @@ services:
       timeout: 5s
       retries: 5
 
+  # Catches outgoing email for local use: nothing is delivered for real.
+  # Read it at http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   backend:
     build: ./backend
     restart: unless-stopped
@@ -37,6 +45,8 @@ services:
       CLIENT_ORIGIN: http://localhost:5173
       # This local setup is plain HTTP. Set to "true" behind HTTPS.
       COOKIE_SECURE: "false"
+      SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
+      MAIL_FROM: ${MAIL_FROM:-AuthFlow <no-reply@authflow.local>}
     ports:
       - "4000:4000"
 

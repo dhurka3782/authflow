@@ -1,9 +1,9 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { MainLayout } from "../layouts/MainLayout";
 import { ProtectedRoute } from "../components/ProtectedRoute";
-import { Landing } from "../pages/Landing";
-import { Login } from "../pages/Login";
-import { Register } from "../pages/Register";
+import { Auth } from "../pages/Auth";
+import { ForgotPassword } from "../pages/ForgotPassword";
+import { ResetPassword } from "../pages/ResetPassword";
 import { Dashboard } from "../pages/Dashboard";
 import { Profile } from "../pages/Profile";
 import { NotFound } from "../pages/NotFound";
@@ -11,11 +11,17 @@ import { NotFound } from "../pages/NotFound";
 export function AppRoutes() {
   return (
     <Routes>
-      <Route element={<MainLayout />}>
-        <Route index element={<Landing />} />
-        <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
+      <Route index element={<Navigate to="/login" replace />} />
+      {/* One component for both paths, so switching modes keeps it mounted. */}
+      <Route element={<Auth />}>
+        <Route path="login" element={null} />
+        <Route path="register" element={null} />
+      </Route>
 
+      <Route path="forgot-password" element={<ForgotPassword />} />
+      <Route path="reset-password" element={<ResetPassword />} />
+
+      <Route element={<MainLayout />}>
         <Route element={<ProtectedRoute />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<Profile />} />

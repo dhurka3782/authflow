@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import * as authService from "../services/auth.service";
 import * as userService from "../services/user.service";
+import * as resetService from "../services/password-reset.service";
 import { AppError } from "../middleware/error.middleware";
 import { setSessionCookie, clearSessionCookie } from "../utils/cookie";
 
@@ -45,6 +46,24 @@ export async function logoutHandler(req: Request, res: Response, next: NextFunct
     await userService.revokeTokens(req.user.id);
     clearSessionCookie(res);
     res.status(200).json({ message: "Logged out" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function forgotPasswordHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await resetService.requestReset(req.body.email);
+    res.status(200).json({ message: "If that email has an account, a reset link is on its way." });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPasswordHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await resetService.resetPassword(req.body.token, req.body.password);
+    res.status(200).json({ message: "Password updated" });
   } catch (err) {
     next(err);
   }
