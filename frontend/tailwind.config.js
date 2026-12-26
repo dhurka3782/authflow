@@ -4,28 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Matches the Flutter app's seed colour, #4A00E0 (brand-600).
-        brand: {
-          50: "#f3eeff",
-          100: "#e7ddff",
-          200: "#d0bcff",
-          300: "#b190fb",
-          400: "#8b58f2",
-          500: "#5f1ae6",
-          600: "#4a00e0",
-          700: "#3c00b8",
-          800: "#2f0090",
-          900: "#22006a",
-        },
-      },
-      fontFamily: {
-        sans: ["Roboto", "ui-sans-serif", "system-ui", "sans-serif"],
-      },
-      borderRadius: {
-        xl2: "16px",
-      },
-      boxShadow: {
-        soft: "0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.06)",
+        obsidian: "#0b0c0f",
+        charcoal: "#131316",
+        graphite: "#1f1f23",
+        primary: "#6366f1",
+        secondary: "#22d3ee",
+        accent: "#c084fc",
+        muted: "#a1a1aa",
+        border: "#27272a",
+        card: "#1a1a1e",
       },
     },
   },

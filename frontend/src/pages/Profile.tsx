@@ -5,6 +5,8 @@ import { updateProfileSchema, UpdateProfileFormValues } from "../schemas/auth.sc
 import { api, getErrorMessage } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { FormError } from "../components/FormError";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import type { User } from "../types/user";
 
 export function Profile() {
@@ -37,56 +39,55 @@ export function Profile() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-2xl font-semibold text-slate-900">Profile</h1>
-      <p className="mt-1 text-slate-600">Manage your account details.</p>
+      <h1 className="text-3xl font-bold tracking-tight text-white">Profile</h1>
+      <p className="mt-1 text-muted">Manage your account details.</p>
 
-      <div className="mt-6 rounded-xl2 border border-slate-200 bg-white p-8 shadow-soft">
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="name" className="block text-sm font-medium text-muted">
               Name
             </label>
-            <input
+            <Input
               id="name"
               type="text"
-              className="mt-1 w-full rounded-xl2 border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500"
+              className="mt-2 bg-graphite"
               {...register("name")}
             />
             <FormError message={errors.name?.message} />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">Email</label>
-            <input
+            <label className="block text-sm font-medium text-muted">Email</label>
+            <Input
               type="email"
               value={user.email}
               disabled
-              className="mt-1 w-full cursor-not-allowed rounded-xl2 border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500"
+              className="mt-2 bg-graphite text-muted"
             />
-            <p className="mt-1 text-xs text-slate-400">Email changes aren't supported yet.</p>
+            <p className="mt-1 text-xs text-muted">Email changes aren't supported yet.</p>
           </div>
 
           <FormError message={serverError ?? undefined} />
-          {successMessage && <p className="text-sm text-green-600">{successMessage}</p>}
+          {successMessage && <p className="text-sm text-green-400">{successMessage}</p>}
 
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting || !isDirty}
-            className="rounded-xl2 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Saving…" : "Save changes"}
-          </button>
+          </Button>
         </form>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl2 border border-slate-200 bg-white p-5 shadow-soft">
-          <p className="text-sm text-slate-500">Account status</p>
-          <p className="mt-1 font-medium text-slate-900">{user.isActive ? "Active" : "Inactive"}</p>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
+          <p className="text-sm text-muted">Account status</p>
+          <p className="mt-1 font-medium text-white">{user.isActive ? "Active" : "Inactive"}</p>
         </div>
-        <div className="rounded-xl2 border border-slate-200 bg-white p-5 shadow-soft">
-          <p className="text-sm text-slate-500">Member since</p>
-          <p className="mt-1 font-medium text-slate-900">
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
+          <p className="text-sm text-muted">Member since</p>
+          <p className="mt-1 font-medium text-white">
             {new Date(user.createdAt).toLocaleDateString()}
           </p>
         </div>

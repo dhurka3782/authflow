@@ -1,30 +1,44 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Github } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { FcGoogle } from "react-icons/fc";
+import { IoLogoApple } from "react-icons/io5";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { SuccessDialog } from "../components/AuthDialogs";
 import { AuthField } from "../components/AuthField";
-import { primaryButton } from "../components/styles";
-import { LoadingDialog, SuccessDialog } from "../components/AuthDialogs";
-import { Icon } from "../components/Icon";
+import { AuthLayout } from "../components/AuthLayout";
 import { showSnackbar } from "../components/showSnackbar";
 import { Spinner } from "../components/Spinner";
+import { SubmitButton } from "../components/SubmitButton";
 import { useAuth } from "../hooks/useAuth";
 import { checkNewPassword, EMAIL_PATTERN } from "../schemas/password";
 import { api, getErrorMessage } from "../services/api";
+import type { InteractionState } from "../types/interaction";
 import type { AuthResponse, User } from "../types/user";
 
 interface FormValues {
+  name: string;
   email: string;
   password: string;
   confirmPassword: string;
 }
 
 const socials = [
-  { label: "Google", icon: "google", color: "text-[#db4437]" },
-  { label: "Apple", icon: "apple", color: "text-black" },
-  { label: "Facebook", icon: "facebook", color: "text-[#4267b2]" },
-] as const;
+  { label: "Google", Icon: FcGoogle },
+  { label: "Apple", Icon: IoLogoApple },
+  { label: "Github", Icon: Github },
+];
 
-// Sign in and sign up on one card; /login and /register only pick the mode.
+// Height animation for the fields that only sign-up has. Overflow is opened
+// up afterwards so focus rings aren't clipped.
+const reveal = {
+  initial: { opacity: 0, height: 0, overflow: "hidden" },
+  animate: { opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } },
+  exit: { opacity: 0, height: 0, overflow: "hidden" },
+};
+
+// Sign in and sign up on one screen; /login and /register only pick the mode.
 export function Auth() {
   const { user, isLoading, login } = useAuth();
   const navigate = useNavigate();
@@ -32,10 +46,10 @@ export function Auth() {
   const isLogin = location.pathname !== "/register";
   const redirectTo = (location.state as { from?: string } | null)?.from ?? "/dashboard";
 
+  const [interaction, setInteraction] = useState<InteractionState>("idle");
   const [busy, setBusy] = useState(false);
   // Set once the server has accepted the form, until Continue is pressed.
   const [success, setSuccess] = useState<{ user: User | null } | null>(null);
-  const card = useRef<HTMLDivElement>(null);
 
   const {
     register,
@@ -45,19 +59,6 @@ export function Auth() {
     formState: { errors },
   } = useForm<FormValues>({ reValidateMode: "onSubmit" });
 
-  // Same entrance as the original: fade once, slide up on every mode change.
-  const animate = (frames: Keyframe[], duration: number, easing: string) => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    card.current?.animate(frames, { duration, easing });
-  };
-  useLayoutEffect(() => {
-    if (!isLoading) animate([{ opacity: 0 }, { opacity: 1 }], 800, "cubic-bezier(0.42,0,0.58,1)");
-  }, [isLoading]);
-  useLayoutEffect(() => {
-    if (!isLoading) {
-      animate([{ translate: "0 30%" }, { translate: "0 0" }], 600, "cubic-bezier(0.215,0.61,0.355,1)");
-    }
-  }, [isLoading, isLogin]);
   useEffect(() => reset(), [isLogin, reset]);
 
   if (isLoading) return <Spinner label="Checking your session" />;
@@ -66,7 +67,7 @@ export function Auth() {
   const toggleMode = () =>
     navigate(isLogin ? "/register" : "/login", { replace: true, state: location.state });
 
-  async function onSubmit({ email, password }: FormValues) {
+  async function onSubmit({ name, email, password }: FormValues) {
     setBusy(true);
     try {
       const address = email.trim();
@@ -74,11 +75,7 @@ export function Auth() {
         const res = await api.post<AuthResponse>("/auth/login", { email: address, password });
         setSuccess({ user: res.data.user });
       } else {
-        // The form has no name field, so start with the part before "@".
-        // It can be changed on the Profile page.
-        const local = address.split("@")[0];
-        const name = (local.length >= 2 ? local : address).slice(0, 80);
-        await api.post("/auth/register", { name, email: address, password });
+        await api.post("/auth/register", { name: name.trim(), email: address, password });
         // Sign-up starts a session; end it so the user signs in next.
         await api.post("/auth/logout");
         setSuccess({ user: null });
@@ -103,111 +100,133 @@ export function Auth() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center overflow-x-hidden bg-gradient-to-br from-brand-600 to-[#8e2de2] px-6 py-5 min-[601px]:px-10">
-      <div
-        ref={card}
-        className="w-full p-1 min-[601px]:max-w-[420px]"
-      >
-        <div className="rounded-[20px] bg-[#f7f2fa] p-8 text-center shadow-[0_20px_30px_-5px_rgba(0,0,0,0.25)]">
-          <Icon name="dash" className="text-[64px] text-brand-600" />
-          <h1 key={`title-${isLogin}`} className="switch mt-4 text-[28px] font-bold leading-9 text-[#2d3748]">
-            {isLogin ? "Welcome Back" : "Create Account"}
-          </h1>
-          <p key={`sub-${isLogin}`} className="switch mt-2 text-base leading-6 tracking-wide text-[#757575]">
-            {isLogin ? "Sign in to your account" : "Sign up to get started"}
-          </p>
+    <AuthLayout
+      isLogin={isLogin}
+      interactionState={interaction}
+      title={isLogin ? "Welcome back" : "Create an account"}
+      subtitle={isLogin ? "Enter your details." : "Join the adventure."}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        <AnimatePresence initial={false}>
+          {!isLogin && (
+            <motion.div key="name" {...reveal}>
+              <AuthField
+                id="name"
+                label="Full Name"
+                placeholder="Dhurka Manchukan"
+                autoComplete="name"
+                onInteractionChange={setInteraction}
+                error={errors.name?.message}
+                {...register("name", {
+                  shouldUnregister: true,
+                  validate: (v) =>
+                    v.trim().length < 2
+                      ? "Name must be at least 2 characters"
+                      : v.trim().length <= 80 || "Name is too long",
+                })}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4 text-left">
-            <AuthField
-              id="email"
-              label="Email"
-              icon="email"
-              type="email"
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register("email", {
-                validate: (v) =>
-                  !v.trim() ? "Please enter your email" : EMAIL_PATTERN.test(v.trim()) || "Please enter a valid email",
-              })}
-            />
-            <AuthField
-              key={`password-${isLogin}`}
-              id="password"
-              label="Password"
-              icon="lock"
-              type="password"
-              autoComplete={isLogin ? "current-password" : "new-password"}
-              error={errors.password?.message}
-              {...register("password", {
-                // Strength rules apply to new passwords only, so existing
-                // accounts can always sign in.
-                validate: (v) => (isLogin ? Boolean(v) || "Please enter your password" : checkNewPassword(v)),
-              })}
-            />
-            {isLogin && (
-              <div className="!mt-2 text-right">
-                <Link to="/forgot-password" className="text-sm font-bold text-brand-600">
-                  Forgot Password?
-                </Link>
-              </div>
-            )}
-            {!isLogin && (
-              <div className="fade">
-                <AuthField
-                  id="confirmPassword"
-                  label="Confirm Password"
-                  icon="lock"
-                  type="password"
-                  autoComplete="new-password"
-                  error={errors.confirmPassword?.message}
-                  {...register("confirmPassword", {
-                    shouldUnregister: true,
-                    validate: (v) =>
-                      !v ? "Please confirm your password" : v === getValues("password") || "Passwords do not match",
-                  })}
-                />
-              </div>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className={primaryButton}
-            >
-              {isLogin ? "Sign In" : "Sign Up"}
-            </button>
-          </form>
+        <AuthField
+          id="email"
+          label="Email Address"
+          type="email"
+          placeholder="user@123.com"
+          autoComplete="email"
+          onInteractionChange={setInteraction}
+          error={errors.email?.message}
+          {...register("email", {
+            validate: (v) =>
+              !v.trim() ? "Please enter your email" : EMAIL_PATTERN.test(v.trim()) || "Please enter a valid email",
+          })}
+        />
 
-          <div className="mt-6 flex items-center gap-4 text-sm leading-5 tracking-wide text-[#757575]">
-            <span className="h-px flex-1 bg-[#e0e0e0]" />
-            Or continue with
-            <span className="h-px flex-1 bg-[#e0e0e0]" />
+        <AuthField
+          key={`password-${isLogin}`}
+          id="password"
+          label="Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete={isLogin ? "current-password" : "new-password"}
+          onInteractionChange={setInteraction}
+          action={
+            isLogin && (
+              <Link to="/forgot-password" className="text-xs text-primary hover:text-accent">
+                Forgot?
+              </Link>
+            )
+          }
+          error={errors.password?.message}
+          {...register("password", {
+            // Strength rules apply to new passwords only, so existing
+            // accounts can always sign in.
+            validate: (v) => (isLogin ? Boolean(v) || "Please enter your password" : checkNewPassword(v)),
+          })}
+        />
+
+        <AnimatePresence initial={false}>
+          {!isLogin && (
+            <motion.div key="confirm" {...reveal}>
+              <AuthField
+                id="confirmPassword"
+                label="Confirm Password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="new-password"
+                onInteractionChange={setInteraction}
+                error={errors.confirmPassword?.message}
+                {...register("confirmPassword", {
+                  shouldUnregister: true,
+                  validate: (v) =>
+                    !v ? "Please confirm your password" : v === getValues("password") || "Passwords do not match",
+                })}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <SubmitButton busy={busy} label={isLogin ? "Sign In" : "Sign Up"} />
+      </form>
+
+      <div className="mt-8">
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border" />
           </div>
-
-          <div className="mt-6 grid grid-cols-3 gap-4">
-            {socials.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                aria-label={`Continue with ${s.label}`}
-                // No OAuth provider is configured, so say so instead of faking it.
-                onClick={() => showSnackbar(`${s.label} sign-in isn't set up yet.`)}
-                className="grid h-[50px] place-items-center rounded-xl border border-[#e0e0e0] bg-white transition-transform duration-[90ms] active:scale-[0.97]"
-              >
-                <Icon name={s.icon} className={`text-2xl ${s.color}`} />
-              </button>
-            ))}
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-obsidian px-2 text-muted">Or continue with</span>
           </div>
-
-          <p className="mt-6 text-sm leading-5 tracking-wide text-[#757575]">
-            {isLogin ? "Don't have an account? " : "Already have an account? "}
-            <button type="button" onClick={toggleMode} className="font-bold text-brand-600">
-              {isLogin ? "Sign Up" : "Sign In"}
-            </button>
-          </p>
         </div>
+
+        <div className="mt-6 flex items-center justify-between gap-4">
+          {socials.map(({ label, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              // No OAuth provider is configured, so say so instead of faking it.
+              onClick={() => showSnackbar(`${label} sign-in isn't set up yet.`)}
+              className="flex h-11 items-center justify-center rounded-xl border border-border bg-card/40 px-3 text-sm font-medium text-white transition-all hover:border-white/20 hover:bg-card/60 active:scale-95"
+            >
+              <Icon className="mr-2 h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-8 text-center text-sm text-muted">
+          {isLogin ? "Don't have an account? " : "Already have an account? "}
+          <button
+            type="button"
+            onClick={toggleMode}
+            className="font-medium text-primary transition-colors hover:text-accent hover:underline"
+          >
+            {isLogin ? "Sign up" : "Log in"}
+          </button>
+        </p>
       </div>
 
-      {busy && <LoadingDialog />}
       {success && (
         <SuccessDialog
           title={success.user ? "Welcome back!" : "Account created"}
@@ -215,6 +234,6 @@ export function Auth() {
           onContinue={handleContinue}
         />
       )}
-    </main>
+    </AuthLayout>
   );
 }

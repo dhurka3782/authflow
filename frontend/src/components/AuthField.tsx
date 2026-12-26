@@ -1,62 +1,60 @@
-import { forwardRef, InputHTMLAttributes, useState } from "react";
-import { Icon } from "./Icon";
+import { forwardRef, InputHTMLAttributes, ReactNode, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import type { InteractionState } from "../types/interaction";
+import { FormError } from "./FormError";
+import { Input } from "./ui/input";
 
 interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
   label: string;
-  icon: "email" | "lock";
   error?: string;
+  // Shown opposite the label, e.g. the "Forgot?" link.
+  action?: ReactNode;
+  onInteractionChange: (state: InteractionState) => void;
 }
 
-// Material 3 outlined field with a floating label and, for passwords, a
-// show/hide button.
 export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function AuthField(
-  { id, label, icon, error, type = "text", ...input },
+  { id, label, error, action, onInteractionChange, type = "text", onBlur, ...input },
   ref
 ) {
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";
 
   return (
-    <div>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label htmlFor={id} className="ml-1 text-xs font-medium text-muted">
+          {label}
+        </label>
+        {action}
+      </div>
       <div className="relative">
-        <Icon name={icon} className="pointer-events-none absolute left-2 top-3 z-10 text-2xl text-brand-600" />
-        <input
+        <Input
           {...input}
           ref={ref}
           id={id}
           type={isPassword && visible ? "text" : type}
-          placeholder=" "
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`peer h-12 w-full rounded-xl border bg-[#fafafa] pl-10 text-base tracking-[0.03em] text-[#1d1b20] outline-none hover:bg-[#f0f0f0] focus:border-2 ${
-            isPassword ? "pr-11" : "pr-3"
-          } ${error ? "border-2 border-[#f44336] focus:border-[#b3261e]" : "border-[#79747e] focus:border-brand-600"}`}
+          className={`bg-graphite ${isPassword ? "pr-10" : ""} ${error ? "border-red-500/70" : ""}`}
+          onFocus={() => onInteractionChange(isPassword ? "password" : "text")}
+          onBlur={(e) => {
+            onBlur?.(e);
+            onInteractionChange("idle");
+          }}
         />
-        <label
-          htmlFor={id}
-          className={`pointer-events-none absolute left-2 top-0 -translate-y-1/2 bg-gradient-to-b from-[#f7f2fa] from-50% to-[#fafafa] to-50% px-1 text-xs leading-4 transition-all duration-150 peer-placeholder-shown:left-9 peer-placeholder-shown:top-1/2 peer-placeholder-shown:bg-none peer-placeholder-shown:text-base peer-focus:left-2 peer-focus:top-0 peer-focus:bg-gradient-to-b peer-focus:text-xs ${
-            error ? "text-[#b3261e]" : "text-[#49454f] peer-focus:text-brand-600"
-          }`}
-        >
-          {label}
-        </label>
         {isPassword && (
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-            className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-[#757575] hover:bg-black/5"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-white"
           >
-            <Icon name={visible ? "visibility" : "visibilityOff"} className="text-2xl" />
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         )}
       </div>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="px-3 pt-1 text-xs tracking-wide text-[#b3261e]">
-          {error}
-        </p>
-      )}
+      <FormError id={`${id}-error`} message={error} />
     </div>
   );
 });

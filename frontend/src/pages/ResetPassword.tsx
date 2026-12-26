@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { SuccessDialog } from "../components/AuthDialogs";
 import { AuthField } from "../components/AuthField";
-import { LoadingDialog, SuccessDialog } from "../components/AuthDialogs";
-import { AuthShell } from "../components/AuthShell";
+import { AuthLayout } from "../components/AuthLayout";
+import { RobotAvatar } from "../components/avatars/RobotAvatar";
+import { BackToSignIn } from "../components/BackToSignIn";
 import { showSnackbar } from "../components/showSnackbar";
-import { primaryButton } from "../components/styles";
+import { SubmitButton } from "../components/SubmitButton";
 import { checkNewPassword } from "../schemas/password";
 import { api, getErrorMessage, SESSION_EXPIRED_EVENT } from "../services/api";
+import type { InteractionState } from "../types/interaction";
 
 interface FormValues {
   password: string;
@@ -17,6 +20,7 @@ interface FormValues {
 export function ResetPassword() {
   const navigate = useNavigate();
   const token = new URLSearchParams(useLocation().hash.slice(1)).get("token");
+  const [interaction, setInteraction] = useState<InteractionState>("idle");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const {
@@ -44,52 +48,58 @@ export function ResetPassword() {
     navigate("/login", { replace: true });
   }
 
+  const forgotLink = "font-medium text-primary transition-colors hover:text-accent hover:underline";
+
   if (!token) {
     return (
-      <AuthShell title="Invalid link" subtitle="This reset link is incomplete.">
-        <p className="mt-6 text-sm">
-          <Link to="/forgot-password" className="font-bold text-brand-600">
+      <AuthLayout interactionState="idle" title="Invalid link" subtitle="This reset link is incomplete.">
+        <div className="flex justify-center">
+          <RobotAvatar />
+        </div>
+        <p className="mt-4 text-center text-sm">
+          <Link to="/forgot-password" className={forgotLink}>
             Request a new link
           </Link>
         </p>
-      </AuthShell>
+        <BackToSignIn />
+      </AuthLayout>
     );
   }
 
   return (
-    <AuthShell title="New Password" subtitle="Choose a new password">
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4 text-left">
+    <AuthLayout interactionState={interaction} title="New password" subtitle="Choose a new password.">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <AuthField
           id="password"
           label="New Password"
-          icon="lock"
           type="password"
+          placeholder="••••••••"
           autoComplete="new-password"
+          onInteractionChange={setInteraction}
           error={errors.password?.message}
           {...register("password", { validate: checkNewPassword })}
         />
         <AuthField
           id="confirmPassword"
           label="Confirm Password"
-          icon="lock"
           type="password"
+          placeholder="••••••••"
           autoComplete="new-password"
+          onInteractionChange={setInteraction}
           error={errors.confirmPassword?.message}
           {...register("confirmPassword", {
             validate: (v) =>
               !v ? "Please confirm your password" : v === getValues("password") || "Passwords do not match",
           })}
         />
-        <button type="submit" disabled={busy} className={primaryButton}>
-          Reset Password
-        </button>
+        <SubmitButton busy={busy} label="Reset Password" />
       </form>
-      <p className="mt-4 text-sm">
-        <Link to="/forgot-password" className="font-bold text-brand-600">
+      <p className="mt-4 text-center text-sm">
+        <Link to="/forgot-password" className={forgotLink}>
           Link expired? Get a new one
         </Link>
       </p>
-      {busy && <LoadingDialog />}
+      <BackToSignIn />
       {done && (
         <SuccessDialog
           title="Password updated"
@@ -97,6 +107,6 @@ export function ResetPassword() {
           onContinue={handleContinue}
         />
       )}
-    </AuthShell>
+    </AuthLayout>
   );
 }

@@ -21,7 +21,11 @@ export function Snackbar() {
   // The live region stays mounted so screen readers announce new messages.
   return (
     <div role="status" className="fixed inset-x-0 bottom-0 z-50">
-      {message && <div className="bg-[#322f35] px-6 py-3.5 text-sm text-[#f5eff7]">{message}</div>}
+      {message && (
+        <div className="mx-auto mb-4 w-fit max-w-[calc(100%-2rem)] rounded-xl border border-border bg-card px-5 py-3 text-sm text-white shadow-2xl">
+          {message}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ frontend, backend, and database — nothing more.
 ## Features
 
 **Public**
-- One animated card for sign in and sign up (a web port of a Flutter login screen)
+- Split-screen sign in and sign up with an animated avatar that reacts to the form
 
 **Authenticated**
 - Forgot password: one-time email link, valid 30 minutes
@@ -67,7 +67,7 @@ authflow/
 │   └── tests/            # Vitest + Supertest
 ├── frontend/
 │   └── src/
-│       ├── components/   # Navbar, ProtectedRoute, auth field and dialogs
+│       ├── components/   # Navbar, ProtectedRoute, auth layout, avatars, UI primitives
 │       ├── layouts/      # MainLayout
 │       ├── pages/        # Auth (sign in / sign up), Dashboard, Profile
 │       ├── context/      # AuthContext

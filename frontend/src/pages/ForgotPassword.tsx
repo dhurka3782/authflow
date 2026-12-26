@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthField } from "../components/AuthField";
-import { LoadingDialog } from "../components/AuthDialogs";
-import { AuthShell } from "../components/AuthShell";
+import { AuthLayout } from "../components/AuthLayout";
+import { BackToSignIn } from "../components/BackToSignIn";
 import { showSnackbar } from "../components/showSnackbar";
-import { primaryButton } from "../components/styles";
+import { SubmitButton } from "../components/SubmitButton";
 import { EMAIL_PATTERN } from "../schemas/password";
 import { api, getErrorMessage } from "../services/api";
+import type { InteractionState } from "../types/interaction";
 
 export function ForgotPassword() {
+  const [interaction, setInteraction] = useState<InteractionState>("idle");
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const {
@@ -31,34 +33,34 @@ export function ForgotPassword() {
 
   if (sentTo) {
     return (
-      <AuthShell title="Check your email" subtitle="The link expires in 30 minutes.">
-        <p className="mt-6 break-words text-sm text-[#49454f]">
+      <AuthLayout interactionState="idle" title="Check your email" subtitle="The link expires in 30 minutes.">
+        <p className="break-words text-center text-sm text-muted lg:text-left">
           If {sentTo} has an account, we've sent it a link to choose a new password.
         </p>
-      </AuthShell>
+        <BackToSignIn />
+      </AuthLayout>
     );
   }
 
   return (
-    <AuthShell title="Forgot Password" subtitle="We'll email you a reset link">
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 text-left">
+    <AuthLayout interactionState={interaction} title="Forgot password" subtitle="We'll email you a reset link.">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <AuthField
           id="email"
-          label="Email"
-          icon="email"
+          label="Email Address"
           type="email"
+          placeholder="user@123.com"
           autoComplete="email"
+          onInteractionChange={setInteraction}
           error={errors.email?.message}
           {...register("email", {
             validate: (v) =>
               !v.trim() ? "Please enter your email" : EMAIL_PATTERN.test(v.trim()) || "Please enter a valid email",
           })}
         />
-        <button type="submit" disabled={busy} className={primaryButton}>
-          Send Reset Link
-        </button>
+        <SubmitButton busy={busy} label="Send Reset Link" />
       </form>
-      {busy && <LoadingDialog />}
-    </AuthShell>
+      <BackToSignIn />
+    </AuthLayout>
   );
 }
