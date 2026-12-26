@@ -114,8 +114,8 @@ cd ../backend
 pnpm exec prisma migrate dev
 
 # 4. Run both apps (in two terminals)
-pnpm dev                     # from backend/  → http://localhost:4000
-cd ../frontend && pnpm dev   # from frontend/ → http://localhost:5173
+pnpm run dev                     # from backend/  → http://localhost:4000
+cd ../frontend && pnpm run dev   # from frontend/ → http://localhost:5173
 ```
 
 ## Database setup
@@ -220,7 +220,7 @@ docker compose down -v       # also wipe the Postgres data volume
 ```
 
 `backend/.env` and `frontend/.env` (copied from their `.env.example`
-files) are only needed if you run the apps directly with `pnpm dev`
+files) are only needed if you run the apps directly with `pnpm run dev`
 instead of Docker — Compose does not read them.
 
 ## Deployment
