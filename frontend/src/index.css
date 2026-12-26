@@ -28,3 +28,8 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Edge adds its own reveal button to password fields; we already have one. */
+input::-ms-reveal {
+  display: none;
+}

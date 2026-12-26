@@ -5,6 +5,24 @@ demonstrate one thing end to end: how registration, login, JWT
 authentication, and a protected profile actually work across a real
 frontend, backend, and database — nothing more.
 
+## Demo
+
+[Watch the 2-minute demo video](docs/demo.mp4)
+
+## Screenshots
+
+| Sign in | Sign up |
+|---|---|
+| ![Sign in](docs/screenshots/sign-in.png) | ![Sign up](docs/screenshots/sign-up.png) |
+
+| The avatar covers its eyes while you type a password | Forgot password |
+|---|---|
+| ![Avatar covering its eyes](docs/screenshots/password-hidden-eyes.png) | ![Forgot password](docs/screenshots/forgot-password.png) |
+
+| Dashboard | Profile |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Profile](docs/screenshots/profile.png) |
+
 ## Features
 
 **Public**

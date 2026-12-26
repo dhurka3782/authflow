@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+// Rules for a new password; the frontend checks the same ones. Not used at
+// login, so existing accounts can still sign in.
+const newPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  // bcrypt ignores everything past 72 bytes, not 72 characters.
+  .refine((v) => Buffer.byteLength(v) <= 72, "Password is too long")
+  .refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), "Use letters and numbers for a stronger password");
+
 // Every field has a specific rule so bad input is rejected with a clear
 // message instead of causing a confusing database error later.
 export const registerSchema = z.object({
@@ -10,10 +19,7 @@ export const registerSchema = z.object({
       .min(2, "Name must be at least 2 characters")
       .max(80, "Name is too long"),
     email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .max(72, "Password is too long"), // bcrypt silently truncates beyond 72 bytes
+    password: newPassword,
   }),
 });
 

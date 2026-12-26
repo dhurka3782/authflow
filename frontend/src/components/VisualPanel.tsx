@@ -25,7 +25,7 @@ export function VisualPanel({ isLogin, interactionState }: VisualPanelProps) {
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
-            className="absolute -right-5 -top-3 h-[310px] w-[310px] -translate-x-1/2 -translate-y-1/2 rounded-[40%] border border-white/5 bg-white/5 backdrop-blur-3xl"
+            className="absolute -right-5 top-10 h-[310px] w-[310px] -translate-x-1/2 -translate-y-1/2 rounded-[40%] border border-white/5 bg-white/5 backdrop-blur-3xl"
           />
 
           {/* Glow behind bear */}
@@ -39,7 +39,7 @@ export function VisualPanel({ isLogin, interactionState }: VisualPanelProps) {
             className="relative"
           >
             <BearAvatar type={isLogin ? "dexo" : "domo"} state={interactionState} />
-            <div className="absolute -bottom-4 left-1/2 h-8 w-40 -translate-x-1/2 rounded-[100%] bg-charcoal/60 blur-lg" />
+            <div className="absolute -bottom-3 left-1/2 -z-10 h-8 w-40 -translate-x-1/2 rounded-[100%] bg-charcoal/60 blur-lg" />
           </motion.div>
         </div>
       </div>

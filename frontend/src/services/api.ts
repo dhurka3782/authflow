@@ -24,8 +24,10 @@ api.interceptors.response.use(undefined, (error) => {
 // every page doesn't have to re-parse axios error shapes.
 export function getErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    const data = err.response?.data as { error?: string } | undefined;
-    if (data?.error) return data.error;
+    const data = err.response?.data as { error?: string; details?: { message: string }[] } | undefined;
+    // Validation errors say what is wrong in "details".
+    const message = data?.details?.[0]?.message ?? data?.error;
+    if (message) return message;
     if (err.code === "ERR_NETWORK") return "Can't reach the server. Is the API running?";
   }
   return "Something went wrong. Please try again.";

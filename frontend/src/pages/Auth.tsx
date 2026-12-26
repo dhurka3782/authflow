@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Github } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -59,13 +59,15 @@ export function Auth() {
     formState: { errors },
   } = useForm<FormValues>({ reValidateMode: "onSubmit" });
 
-  useEffect(() => reset(), [isLogin, reset]);
-
   if (isLoading) return <Spinner label="Checking your session" />;
   if (user) return <Navigate to={redirectTo} replace />;
 
-  const toggleMode = () =>
+  // Clear the form here, not in an effect: a reset() with no render after it
+  // leaves the inputs unregistered, and what is typed next gets ignored.
+  const toggleMode = () => {
+    reset();
     navigate(isLogin ? "/register" : "/login", { replace: true, state: location.state });
+  };
 
   async function onSubmit({ name, email, password }: FormValues) {
     setBusy(true);

@@ -15,7 +15,7 @@ function sessionCookie(res: request.Response): string {
 const testUser = {
   name: "Test User",
   email: "test.user@example.com",
-  password: "correct-horse-battery",
+  password: "correct-horse-battery-1",
 };
 
 afterEach(async () => {
@@ -68,6 +68,21 @@ describe("POST /api/auth/login", () => {
       .post("/api/auth/login")
       .send({ email: testUser.email, password: "wrong-password" });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("new password rules", () => {
+  const attempt = (password: string) =>
+    request(app).post("/api/auth/register").send({ ...testUser, password });
+
+  it("requires letters and numbers", async () => {
+    expect((await attempt("onlyletters")).status).toBe(400);
+    expect((await attempt("1234567890")).status).toBe(400);
+  });
+
+  it("limits the length in bytes", async () => {
+    // 27 characters, but 77 bytes.
+    expect((await attempt("a1" + "த".repeat(25))).status).toBe(400);
   });
 });
 

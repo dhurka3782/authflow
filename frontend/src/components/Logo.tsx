@@ -24,7 +24,7 @@ export function Logo() {
           <path d="M14 8l2 -2" stroke="white" strokeWidth="2" strokeOpacity="0.5" />
         </svg>
       </span>
-      <span className="text-xl font-bold tracking-tight text-white">D/REACT</span>
+      <span className="text-xl font-bold tracking-tight text-white">AuthFlow</span>
     </span>
   );
 }
