@@ -7,6 +7,11 @@ import { prisma } from "../src/config/db";
 // DATABASE_URL at a disposable test database before running `pnpm test`
 // — never run this against production data.
 
+function sessionCookie(res: request.Response): string {
+  const cookies = res.headers["set-cookie"] as unknown as string[] | undefined;
+  return cookies?.find((c) => c.startsWith("session=")) ?? "";
+}
+
 const testUser = {
   name: "Test User",
   email: "test.user@example.com",
@@ -25,7 +30,8 @@ describe("POST /api/auth/register", () => {
   it("registers a new user and returns a token", async () => {
     const res = await request(app).post("/api/auth/register").send(testUser);
     expect(res.status).toBe(201);
-    expect(res.body.token).toBeDefined();
+    expect(sessionCookie(res)).toMatch(/HttpOnly/);
+    expect(res.body.token).toBeUndefined();
     expect(res.body.user.email).toBe(testUser.email);
     expect(res.body.user.passwordHash).toBeUndefined();
   });
@@ -54,7 +60,7 @@ describe("POST /api/auth/login", () => {
       .post("/api/auth/login")
       .send({ email: testUser.email, password: testUser.password });
     expect(res.status).toBe(200);
-    expect(res.body.token).toBeDefined();
+    expect(sessionCookie(res)).toMatch(/HttpOnly/);
   });
 
   it("rejects an invalid password", async () => {
@@ -127,19 +133,62 @@ describe("GET /api/profile", () => {
   it("rejects a request with an invalid token", async () => {
     const res = await request(app)
       .get("/api/profile")
-      .set("Authorization", "Bearer not-a-real-token");
+      .set("Cookie", "session=not-a-real-token");
     expect(res.status).toBe(401);
   });
 
   it("returns the profile for a valid token", async () => {
     const registerRes = await request(app).post("/api/auth/register").send(testUser);
-    const token = registerRes.body.token;
-
     const res = await request(app)
       .get("/api/profile")
-      .set("Authorization", `Bearer ${token}`);
+      .set("Cookie", sessionCookie(registerRes));
 
     expect(res.status).toBe(200);
     expect(res.body.user.email).toBe(testUser.email);
+  });
+});
+
+describe("sessions", () => {
+  const register = async () =>
+    sessionCookie(await request(app).post("/api/auth/register").send(testUser));
+  const profile = (cookie: string) => request(app).get("/api/profile").set("Cookie", cookie);
+
+  it("rejects a deactivated user's existing token", async () => {
+    const cookie = await register();
+    await prisma.user.update({ where: { email: testUser.email }, data: { isActive: false } });
+    expect((await profile(cookie)).status).toBe(401);
+  });
+
+  it("rejects a copied token after logout", async () => {
+    const cookie = await register();
+    const res = await request(app).post("/api/auth/logout").set("Cookie", cookie);
+    expect(res.status).toBe(200);
+    expect((await profile(cookie)).status).toBe(401);
+  });
+
+  it("refuses state changes from another origin", async () => {
+    const cookie = await register();
+    const res = await request(app)
+      .put("/api/profile")
+      .set("Cookie", cookie)
+      .set("Origin", "http://evil.example")
+      .send({ name: "Changed" });
+    expect(res.status).toBe(403);
+  });
+
+  it("sends security headers", async () => {
+    const res = await request(app).get("/health");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+  });
+});
+
+// Keep last: uses up the sign-up limit.
+describe("register rate limit", () => {
+  it("blocks after too many attempts", async () => {
+    let status = 0;
+    for (let i = 0; i < 21 && status !== 429; i++) {
+      status = (await request(app).post("/api/auth/register").send({})).status;
+    }
+    expect(status).toBe(429);
   });
 });

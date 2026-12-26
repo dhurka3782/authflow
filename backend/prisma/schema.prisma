@@ -20,6 +20,8 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   lastLoginAt  DateTime?
+  // Bumped on logout; tokens carrying an older number are rejected.
+  tokenVersion Int       @default(0)
 
   @@map("users")
 }

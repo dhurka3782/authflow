@@ -5,6 +5,10 @@ import { signToken } from "../utils/jwt";
 import * as userService from "./user.service";
 import type { RegisterInput, LoginInput } from "../schemas/auth.schema";
 
+// Compared against when the email doesn't exist, so that case takes as
+// long as a wrong password and response time doesn't reveal accounts.
+const dummyHash = hashPassword("not-a-real-password");
+
 export async function register(input: RegisterInput) {
   const existing = await userService.findUserByEmail(input.email);
   if (existing) {
@@ -25,7 +29,7 @@ export async function register(input: RegisterInput) {
       throw err;
     });
 
-  const token = signToken({ id: user.id, email: user.email, role: user.role });
+  const token = signToken({ id: user.id, email: user.email, role: user.role, ver: user.tokenVersion });
   return { user: userService.sanitizeUser(user), token };
 }
 
@@ -37,15 +41,16 @@ export async function login(input: LoginInput) {
   // which emails have accounts.
   const invalidCredentials = () => new AppError(401, "Invalid email or password");
 
-  if (!user) throw invalidCredentials();
-
-  const validPassword = await comparePassword(input.password, user.passwordHash);
-  if (!validPassword) throw invalidCredentials();
+  const validPassword = await comparePassword(
+    input.password,
+    user?.passwordHash ?? (await dummyHash)
+  );
+  if (!user || !validPassword) throw invalidCredentials();
   // Checked after the password so account state is only revealed to
   // someone who already knows the password.
   if (!user.isActive) throw new AppError(403, "This account has been deactivated");
 
   const updated = await userService.touchLastLogin(user.id);
-  const token = signToken({ id: user.id, email: user.email, role: user.role });
+  const token = signToken({ id: user.id, email: user.email, role: user.role, ver: user.tokenVersion });
   return { user: userService.sanitizeUser(updated), token };
 }

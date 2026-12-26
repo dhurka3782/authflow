@@ -1,6 +1,6 @@
 # Brings up all three pieces of AuthFlow together: the database, the
 # API, and the frontend. Run `docker compose up --build` from this
-# folder once you've copied .env.example to .env and set JWT_SECRET.
+# folder once you've copied .env.example to .env and set the values in it.
 
 services:
   db:
@@ -8,7 +8,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: authflow
-      POSTGRES_PASSWORD: authflow
+      # Applied only when the data volume is first created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file next to docker-compose.yml}
       POSTGRES_DB: authflow
     ports:
       # Reachable from this machine only, not from the network.
@@ -30,10 +31,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://authflow:authflow@db:5432/authflow?schema=public
+      DATABASE_URL: postgresql://authflow:${POSTGRES_PASSWORD}@db:5432/authflow?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the .env file next to docker-compose.yml}
       JWT_EXPIRES_IN: 1h
       CLIENT_ORIGIN: http://localhost:5173
+      # This local setup is plain HTTP. Set to "true" behind HTTPS.
+      COOKIE_SECURE: "false"
     ports:
       - "4000:4000"
 

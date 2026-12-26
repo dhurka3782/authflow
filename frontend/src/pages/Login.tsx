@@ -28,7 +28,7 @@ export function Login() {
     setServerError(null);
     try {
       const res = await api.post<AuthResponse>("/auth/login", values);
-      login(res.data.token, res.data.user);
+      login(res.data.user);
       navigate(redirectTo);
     } catch (err) {
       setServerError(getErrorMessage(err));

@@ -23,7 +23,7 @@ export function Register() {
     setServerError(null);
     try {
       const res = await api.post<AuthResponse>("/auth/register", values);
-      login(res.data.token, res.data.user);
+      login(res.data.user);
       navigate("/dashboard");
     } catch (err) {
       setServerError(getErrorMessage(err));

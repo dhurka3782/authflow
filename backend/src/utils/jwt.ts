@@ -5,6 +5,7 @@ export interface JwtPayload {
   id: string;
   email: string;
   role: string;
+  ver: number;
 }
 
 export function signToken(payload: JwtPayload): string {

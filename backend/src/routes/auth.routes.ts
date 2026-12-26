@@ -18,7 +18,16 @@ const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Try again in 15 minutes." },
 });
 
-router.post("/register", validate(registerSchema), registerHandler);
+// Limits account creation and probing for which emails are registered.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many sign-up attempts. Try again in an hour." },
+});
+
+router.post("/register", registerLimiter, validate(registerSchema), registerHandler);
 router.post("/login", loginLimiter, validate(loginSchema), loginHandler);
 router.get("/me", requireAuth, meHandler);
 router.post("/logout", requireAuth, logoutHandler);

@@ -6,7 +6,13 @@ export function Navbar() {
   const navigate = useNavigate();
 
   async function handleLogout() {
-    await logout();
+    try {
+      await logout();
+    } catch {
+      // A 401 already logged us out; anything else leaves the session
+      // in place so the user can try again.
+      return;
+    }
     navigate("/login");
   }
 

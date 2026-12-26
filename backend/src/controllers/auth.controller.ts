@@ -2,11 +2,13 @@ import { Request, Response, NextFunction } from "express";
 import * as authService from "../services/auth.service";
 import * as userService from "../services/user.service";
 import { AppError } from "../middleware/error.middleware";
+import { setSessionCookie, clearSessionCookie } from "../utils/cookie";
 
 export async function registerHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await authService.register(req.body);
-    res.status(201).json(result);
+    const { user, token } = await authService.register(req.body);
+    setSessionCookie(res, token);
+    res.status(201).json({ user });
   } catch (err) {
     next(err);
   }
@@ -14,8 +16,9 @@ export async function registerHandler(req: Request, res: Response, next: NextFun
 
 export async function loginHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await authService.login(req.body);
-    res.status(200).json(result);
+    const { user, token } = await authService.login(req.body);
+    setSessionCookie(res, token);
+    res.status(200).json({ user });
   } catch (err) {
     next(err);
   }
@@ -34,10 +37,15 @@ export async function meHandler(req: Request, res: Response, next: NextFunction)
   }
 }
 
-// Logout is stateless here: JWTs are not stored server-side, so
-// "logging out" just means the client discards its token. This
-// endpoint exists mainly for a clean API shape and a place to add
-// token blacklisting later if needed.
-export function logoutHandler(_req: Request, res: Response) {
-  res.status(200).json({ message: "Logged out" });
+// Bumping tokenVersion invalidates every token issued to this user so far,
+// so a copied token stops working too. This logs out all their devices.
+export async function logoutHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new AppError(401, "Authentication required");
+    await userService.revokeTokens(req.user.id);
+    clearSessionCookie(res);
+    res.status(200).json({ message: "Logged out" });
+  } catch (err) {
+    next(err);
+  }
 }

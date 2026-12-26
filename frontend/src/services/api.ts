@@ -2,34 +2,19 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api";
 
+// The session lives in an httpOnly cookie that scripts can't read;
+// withCredentials makes the browser send it to the API.
 export const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
 });
 
-// Attach the stored token to every outgoing request, if we have one.
-// Simpler and more explicit than a global interceptor reading from
-// context — this file has no dependency on React at all.
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("authflow_token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// If the server rejects the token we're currently holding (expired or
-// invalid), drop it and tell the app, so the UI stops looking logged in.
+// If the server rejects the session (expired, logged out elsewhere, or
+// deactivated), tell the app so the UI stops looking logged in.
 export const SESSION_EXPIRED_EVENT = "authflow:session-expired";
 
 api.interceptors.response.use(undefined, (error) => {
-  const token = localStorage.getItem("authflow_token");
-  if (
-    token &&
-    error.response?.status === 401 &&
-    error.config?.headers?.Authorization === `Bearer ${token}` &&
-    error.config.url !== "/auth/login"
-  ) {
-    localStorage.removeItem("authflow_token");
+  if (error.response?.status === 401 && error.config?.url !== "/auth/login") {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
   return Promise.reject(error);

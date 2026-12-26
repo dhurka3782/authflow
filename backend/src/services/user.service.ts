@@ -39,6 +39,10 @@ export function updateUserName(id: string, name: string) {
   return prisma.user.update({ where: { id }, data: { name } });
 }
 
+export function revokeTokens(id: string) {
+  return prisma.user.update({ where: { id }, data: { tokenVersion: { increment: 1 } } });
+}
+
 export function touchLastLogin(id: string) {
   return prisma.user.update({ where: { id }, data: { lastLoginAt: new Date() } });
 }

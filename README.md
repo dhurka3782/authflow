@@ -19,7 +19,8 @@ frontend, backend, and database — nothing more.
 
 **Under the hood**
 - Password hashing with bcrypt
-- JWT-based authentication with a protected `/auth/me` endpoint
+- JWT sessions in an httpOnly cookie, revoked on logout or deactivation
+- Rate-limited login and sign-up, security headers
 - Request validation with Zod on both frontend and backend
 - Centralized error handling with proper HTTP status codes
 - Automated API tests (Vitest + Supertest)
@@ -37,7 +38,7 @@ frontend, backend, and database — nothing more.
 
 ```
 Browser (React SPA)
-     │  axios (JSON over HTTPS)
+     │  axios (JSON, session cookie)
      ▼
 Express API  ──controller──▶  service  ──▶  Prisma  ──▶  PostgreSQL
      ▲
@@ -89,6 +90,8 @@ authflow/
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `1h` |
 | `CLIENT_ORIGIN` | Frontend origin allowed by CORS |
 | `PORT` | Port the API listens on (default `4000`) |
+| `COOKIE_SAMESITE` | `lax` (default), `strict`, or `none` for unrelated domains |
+| `COOKIE_SECURE` | Send the cookie over HTTPS only (default: true in production) |
 
 **frontend/.env** (copy from `frontend/.env.example`)
 
@@ -143,33 +146,29 @@ This creates the `users` table from `prisma/schema.prisma`.
 
 | Method | Endpoint | Auth required | Description |
 |---|---|---|---|
-| POST | `/api/auth/register` | No | Create an account, returns `{ user, token }` |
-| POST | `/api/auth/login` | No | Log in, returns `{ user, token }` |
+| POST | `/api/auth/register` | No | Create an account, sets the session cookie |
+| POST | `/api/auth/login` | No | Log in, sets the session cookie |
 | GET | `/api/auth/me` | Yes | Return the current authenticated user |
-| POST | `/api/auth/logout` | Yes | Client discards its token (stateless) |
+| POST | `/api/auth/logout` | Yes | Revoke all of the user's tokens |
 | GET | `/api/profile` | Yes | Get the current user's profile |
 | PUT | `/api/profile` | Yes | Update the current user's name |
 | GET | `/health` | No | Health check |
 
 ## Authentication flow
 
-1. `POST /auth/register` or `/auth/login` returns a signed JWT containing
-   `{ id, email, role }`.
-2. The frontend stores the token in `localStorage` and attaches it as
-   `Authorization: Bearer <token>` on every subsequent request (see
-   `frontend/src/services/api.ts`).
-3. `requireAuth` middleware verifies the token on protected backend
-   routes and attaches the decoded payload to `req.user`.
-4. On page load, `AuthContext` calls `GET /auth/me` with the stored
-   token to restore the session (or clears it if the token is invalid
-   or expired).
-5. Logout clears the token client-side. Tokens are otherwise stateless —
-   there's no server-side session store or blacklist in this version.
+1. `POST /auth/register` or `/auth/login` sets a signed JWT containing
+   `{ id, email, role, ver }` as an httpOnly, SameSite cookie. Page
+   scripts can't read it.
+2. The browser sends the cookie automatically (axios `withCredentials`).
+3. `requireAuth` verifies the token, then checks the database: the user
+   must still be active and `ver` must match their `tokenVersion`.
+4. On page load, `AuthContext` calls `GET /auth/me` to restore the session.
+5. Logout bumps `tokenVersion`, which ends the session on every device,
+   and clears the cookie.
+6. State-changing requests from any other origin are refused (CSRF).
 
-**Trade-off, on purpose:** storing the JWT in `localStorage` is simple and
-enough for this project, but it's readable by any JS on the page (XSS
-risk). A production app would likely move to an httpOnly cookie instead —
-left out here to keep the auth flow easy to follow first.
+**Still open:** without email verification, sign-up has to say when an
+email is already registered; the rate limit only slows that probing.
 
 ## Testing
 
@@ -192,8 +191,10 @@ no local Postgres, no separate `pnpm install` in each folder.
 ```bash
 # from the project root (same folder as docker-compose.yml)
 cp .env.example .env
-# edit .env and set JWT_SECRET to a real random string, e.g.:
-#   openssl rand -hex 32
+# edit .env: set JWT_SECRET (openssl rand -hex 32) and
+# POSTGRES_PASSWORD (openssl rand -hex 16).
+# Upgrading an existing setup? Keep POSTGRES_PASSWORD=authflow, or change
+# it in the database too (see .env.example).
 
 docker compose up --build
 ```
@@ -206,7 +207,7 @@ migration already shipped in `backend/prisma/migrations/`.
 Once it's up:
 - Frontend: http://localhost:5173
 - Backend health check: http://localhost:4000/health
-- Postgres: exposed on `127.0.0.1:5432` only (user/pass/db: `authflow`) if
+- Postgres: exposed on `127.0.0.1:5432` only (user/db: `authflow`, password from `.env`) if
   you want to inspect it with a GUI tool like TablePlus or pgAdmin
 
 Useful commands:
@@ -246,7 +247,6 @@ tell a failed login *which* field was wrong.
 
 ## Future improvements
 
-- Move the JWT from `localStorage` to an httpOnly cookie
 - Add refresh tokens instead of a single short-lived access token
 - Add email verification and password reset flows
 - Move the login rate limit to a shared store if running more than one API instance

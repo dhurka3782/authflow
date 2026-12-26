@@ -10,5 +10,4 @@ export interface User {
 
 export interface AuthResponse {
   user: User;
-  token: string;
 }

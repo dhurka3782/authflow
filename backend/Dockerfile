@@ -30,6 +30,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY package.json ./
 EXPOSE 4000
+# Don't run as root.
+USER node
 
 # On container start: apply any pending Prisma migrations against
 # DATABASE_URL, then start the compiled server. If there are no new

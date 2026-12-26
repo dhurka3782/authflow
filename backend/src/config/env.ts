@@ -12,6 +12,10 @@ function required(name: string): string {
   return value;
 }
 
+// "lax" works when frontend and API are on the same site (including two
+// localhost ports). Use "none" only if they're on unrelated domains.
+const cookieSameSite = (process.env.COOKIE_SAMESITE ?? "lax") as "lax" | "strict" | "none";
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 4000),
@@ -19,4 +23,9 @@ export const env = {
   jwtSecret: required("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1h",
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
+  cookieSameSite,
+  // Secure cookies are only sent over HTTPS. Browsers require it for "none".
+  cookieSecure:
+    cookieSameSite === "none" ||
+    (process.env.COOKIE_SECURE ?? String(process.env.NODE_ENV === "production")) === "true",
 };

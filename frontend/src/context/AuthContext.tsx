@@ -5,12 +5,10 @@ import type { User } from "../types/user";
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
-  login: (token: string, user: User) => void;
+  login: (user: User) => void;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
 }
-
-const TOKEN_KEY = "authflow_token";
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -21,16 +19,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
+    // Earlier versions kept the token here; remove any leftover.
+    localStorage.removeItem("authflow_token");
 
     api
       .get("/auth/me")
       .then((res) => setUser(res.data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -40,18 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
-  const login = useCallback((token: string, user: User) => {
-    localStorage.setItem(TOKEN_KEY, token);
-    setUser(user);
-  }, []);
+  const login = useCallback((user: User) => setUser(user), []);
 
+  // Only the server can clear the cookie, so stay logged in if this fails.
   const logout = useCallback(async () => {
-    try {
-      await api.post("/auth/logout");
-    } finally {
-      localStorage.removeItem(TOKEN_KEY);
-      setUser(null);
-    }
+    await api.post("/auth/logout");
+    setUser(null);
   }, []);
 
   return (
