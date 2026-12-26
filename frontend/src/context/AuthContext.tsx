@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useState, ReactNode } from "react";
-import { api } from "../services/api";
+import { api, SESSION_EXPIRED_EVENT } from "../services/api";
 import type { User } from "../types/user";
 
 interface AuthContextValue {
@@ -32,6 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((res) => setUser(res.data.user))
       .catch(() => localStorage.removeItem(TOKEN_KEY))
       .finally(() => setIsLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const login = useCallback((token: string, user: User) => {

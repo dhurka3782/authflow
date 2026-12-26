@@ -4,7 +4,7 @@ import { app } from "../src/app";
 import { prisma } from "../src/config/db";
 
 // These tests hit a real (test) database through Prisma. Point
-// DATABASE_URL at a disposable test database before running `npm test`
+// DATABASE_URL at a disposable test database before running `pnpm test`
 // — never run this against production data.
 
 const testUser = {
@@ -62,6 +62,59 @@ describe("POST /api/auth/login", () => {
       .post("/api/auth/login")
       .send({ email: testUser.email, password: "wrong-password" });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("input handling", () => {
+  it("trims and lowercases email and name", async () => {
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ ...testUser, name: "  Test User  ", email: "  Test.User@Example.com " });
+    expect(res.status).toBe(201);
+    expect(res.body.user.email).toBe(testUser.email);
+    expect(res.body.user.name).toBe(testUser.name);
+  });
+
+  it("returns 409, not 500, for simultaneous registrations", async () => {
+    const results = await Promise.all(
+      [1, 2, 3, 4].map(() => request(app).post("/api/auth/register").send(testUser))
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409]);
+  });
+
+  it("returns 400 for malformed JSON", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send("{bad");
+    expect(res.status).toBe(400);
+  });
+
+  it("hides deactivation from a wrong password", async () => {
+    await request(app).post("/api/auth/register").send(testUser);
+    await prisma.user.update({ where: { email: testUser.email }, data: { isActive: false } });
+    const wrong = await request(app)
+      .post("/api/auth/login")
+      .send({ email: testUser.email, password: "wrong-password" });
+    const right = await request(app)
+      .post("/api/auth/login")
+      .send({ email: testUser.email, password: testUser.password });
+    expect(wrong.status).toBe(401);
+    expect(right.status).toBe(403);
+  });
+});
+
+// Keep this block after the other login tests: it uses up the limit.
+describe("login rate limit", () => {
+  it("blocks after repeated failures", async () => {
+    let status = 0;
+    for (let i = 0; i < 11; i++) {
+      const res = await request(app)
+        .post("/api/auth/login")
+        .send({ email: testUser.email, password: "wrong-password" });
+      status = res.status;
+    }
+    expect(status).toBe(429);
   });
 });
 

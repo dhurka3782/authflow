@@ -99,9 +99,10 @@ authflow/
 ## Local setup
 
 ```bash
+# Needs Node 22.12+ and pnpm (`corepack enable`, or see https://pnpm.io/installation)
 # 1. Install dependencies
-cd backend && npm install
-cd ../frontend && npm install
+cd backend && pnpm install
+cd ../frontend && pnpm install
 
 # 2. Configure environment variables
 cd ../backend && cp .env.example .env
@@ -110,11 +111,11 @@ cd ../frontend && cp .env.example .env
 
 # 3. Set up the database (see below), then run migrations
 cd ../backend
-npx prisma migrate dev --name init
+pnpm exec prisma migrate dev
 
 # 4. Run both apps (in two terminals)
-npm run dev              # from backend/  → http://localhost:4000
-cd ../frontend && npm run dev   # from frontend/ → http://localhost:5173
+pnpm dev                     # from backend/  → http://localhost:4000
+cd ../frontend && pnpm dev   # from frontend/ → http://localhost:5173
 ```
 
 ## Database setup
@@ -133,7 +134,7 @@ Then point `DATABASE_URL` in `backend/.env` at it (the `.env.example`
 value already matches this container) and run:
 
 ```bash
-npx prisma migrate dev --name init
+pnpm exec prisma migrate dev
 ```
 
 This creates the `users` table from `prisma/schema.prisma`.
@@ -174,7 +175,7 @@ left out here to keep the auth flow easy to follow first.
 
 ```bash
 cd backend
-npm test
+pnpm test
 ```
 
 Covers: successful registration, duplicate email, invalid registration,
@@ -186,7 +187,7 @@ tests write real rows and clean up after themselves.
 ## Docker setup
 
 Docker is the fastest way to run the whole thing — no local Node.js,
-no local Postgres, no separate `npm install` in each folder.
+no local Postgres, no separate `pnpm install` in each folder.
 
 ```bash
 # from the project root (same folder as docker-compose.yml)
@@ -205,7 +206,7 @@ migration already shipped in `backend/prisma/migrations/`.
 Once it's up:
 - Frontend: http://localhost:5173
 - Backend health check: http://localhost:4000/health
-- Postgres: exposed on `localhost:5432` (user/pass/db: `authflow`) if
+- Postgres: exposed on `127.0.0.1:5432` only (user/pass/db: `authflow`) if
   you want to inspect it with a GUI tool like TablePlus or pgAdmin
 
 Useful commands:
@@ -219,7 +220,7 @@ docker compose down -v       # also wipe the Postgres data volume
 ```
 
 `backend/.env` and `frontend/.env` (copied from their `.env.example`
-files) are only needed if you run the apps directly with `npm run dev`
+files) are only needed if you run the apps directly with `pnpm dev`
 instead of Docker — Compose does not read them.
 
 ## Deployment
@@ -248,4 +249,4 @@ tell a failed login *which* field was wrong.
 - Move the JWT from `localStorage` to an httpOnly cookie
 - Add refresh tokens instead of a single short-lived access token
 - Add email verification and password reset flows
-- Add rate limiting on `/auth/login` to slow down brute-force attempts
+- Move the login rate limit to a shared store if running more than one API instance

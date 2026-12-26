@@ -17,6 +17,24 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// If the server rejects the token we're currently holding (expired or
+// invalid), drop it and tell the app, so the UI stops looking logged in.
+export const SESSION_EXPIRED_EVENT = "authflow:session-expired";
+
+api.interceptors.response.use(undefined, (error) => {
+  const token = localStorage.getItem("authflow_token");
+  if (
+    token &&
+    error.response?.status === 401 &&
+    error.config?.headers?.Authorization === `Bearer ${token}` &&
+    error.config.url !== "/auth/login"
+  ) {
+    localStorage.removeItem("authflow_token");
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+  return Promise.reject(error);
+});
+
 // Centralizes "what does the server actually mean by this error" so
 // every page doesn't have to re-parse axios error shapes.
 export function getErrorMessage(err: unknown): string {
